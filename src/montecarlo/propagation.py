@@ -1,50 +1,31 @@
-import numpy as np
+
+
 from collections.abc import Callable
+import numpy as np
+from montecarlo.kinds import RandomInput
 
-def propagate(rng: np.random.Generator, inputs: list, f: Callable, n: int = 10000):
+
+def propagate(rng: np.random.Generator,inputs: list[RandomInput],f: Callable[..., float],n: int = 10000,) -> np.ndarray:
+    """Propagate uncertainties through a function using Monte Carlo simulation.
+
+    Args:
+        rng (np.random.Generator): NumPy random number generator instance.
+        inputs (list[RandomInput]): A list of input objects providing a .sample(rng) method.
+        f (Callable[..., float]): The model function that takes sampled inputs.
+        n (int, optional): Number of Monte Carlo samples to draw. Defaults to 10000.
+
+    Returns:
+        np.ndarray: Array of simulated function outputs of length n.
     """
-   If you have a given function (experiment), this will create random values for the fuction.  
 
-    Parameters:
+    samples=[]
+    for item in inputs:
+        values=[]
+        for i in range(n):
+            val=item.sample(rng)
+            values.append(val)
 
-    rng: np.random.Generator - input a seed ex. np.random.default_rng(2)
-
-    inputs: When wanting to use this libary, you can choose between 4 inputs
-        - ("constant", Write a value)
-        - ("normal", mu, sigma)
-        - ("poisson", lambda)
-        - ("empirical", array with data)
-
-    f : your function 
-    n : amount of simulations
-
-    Returns
-
-    Array with n amount of values calculated with f
-    """
-    samples = []
-
-    for i in inputs:
-        dist_type = i[0]
-        params = i[1:]
-
-        if dist_type == "constant":
-            sample = np.full(n, params[0])
-
-        elif dist_type == "normal":
-            sample = rng.normal(params[0], params[1], n)
-
-        elif dist_type == "poisson":
-            sample = rng.poisson(params[0], n)
-
-        elif dist_type == "empirical":
-            sample = rng.choice(params[0], size=n, replace=True)
-
-        elif dist_type=="Uniform":
-            sample=rng.uniform(params[0],params[1],n)
-
-        samples.append(sample)
-
+        samples.append(np.array(values))
+        
     result = f(*samples)
-
     return result
